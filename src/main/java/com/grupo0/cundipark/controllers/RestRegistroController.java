@@ -134,19 +134,15 @@ public class RestRegistroController {
      */
     @PostMapping
     public ResponseEntity<ApiResponse<RegistroDTO>> createRegistro(@Valid @RequestBody RegistroDTO registroDTO) {
-        // Buscar o crear vehículo por placa y actualizar documentos
-        String placaNormalizada = ValidadorPlaca.formatear(registroDTO.getVehiculoPlaca());
+        if (registroDTO.getVehiculoId() == null) {
+            throw new IllegalArgumentException("El ID del vehículo es obligatorio para registrar la entrada.");
+        }
         
-        // Delegamos la lógica compleja al servicio para mantener el controlador limpio
-        Registro registroGuardado = registroService.procesarEntradaCompleta(
-            placaNormalizada,
-            registroDTO.getVehiculoMarca(),
-            registroDTO.getVehiculoModelo(),
-            registroDTO.getVehiculoColor(),
-            registroDTO.getSoatVencimiento(),
-            registroDTO.getTecnomecanicaVencimiento(),
-            registroDTO.getUserId(),
-            registroDTO.getBloqueId()
+        // Usamos el nuevo método que asume que el vehículo ya existe en el sistema
+        Registro registroGuardado = registroService.registrarEntradaVehiculoExistente(
+                registroDTO.getVehiculoId(),
+                registroDTO.getUserId(),
+                registroDTO.getBloqueId()
         );
 
         return ResponseEntity.status(HttpStatus.CREATED).body(

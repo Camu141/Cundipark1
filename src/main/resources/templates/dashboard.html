@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head>
+<head xmlns:th="http://www.thymeleaf.org">
     <div th:replace="~{layout :: header-css}"></div>
     <title>Dashboard - CundiPark</title>
     <style>
@@ -17,6 +17,29 @@
     <div th:replace="~{layout :: navbar(user=${user})}"></div>
 
     <div class="container mt-4">
+        <!-- Saludo y Tarjeta de Usuario -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="fw-bold text-secondary">
+                        <i class="fas fa-hand-sparkles me-2 text-warning"></i><span th:text="${saludo}">¡Hola!</span>
+                    </h2>
+                </div>
+                <div class="card shadow-sm border-0">
+                    <div class="card-body d-flex align-items-center">
+                        <i class="fas fa-user-circle fa-3x text-primary me-3"></i>
+                        <div>
+                            <h5 class="mb-0 fw-bold" th:text="${user.nombre}">Nombre de Usuario</h5>
+                            <p class="text-muted mb-0 small" th:text="${user.email}">correo@ejemplo.com</p>
+                            <span class="badge bg-info text-dark mt-1" th:text="${user.rol.name()}">ROL</span>
+                        </div>
+                        <div class="ms-auto">
+                            <a th:href="@{/historico}" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="fas fa-history me-2"></i>Ver mi Historial</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
         
         <!-- Botones de Módulos (Navegación) -->
         <div th:replace="~{layout :: module-buttons(active_module='vehiculo')}"></div>
@@ -65,10 +88,20 @@
                                         <div class="info-value h6 mt-2" th:text="${#temporals.format(vehiculoActual.createdAt, 'hh:mm a')}">10:00 AM</div>
                                     </div>
                                 </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 border rounded bg-light">
+                                        <div class="info-label">Tiempo en Parqueadero</div>
+                                        <div class="info-value text-success h6 mt-2">
+                                            <span th:with="duracion=${T(java.time.Duration).between(vehiculoActual.createdAt, T(java.time.LocalDateTime).now())}"
+                                                  th:text="${duracion.toHours() + 'h ' + (duracion.toMinutes() % 60) + 'm'}">
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
 
                             <form th:action="@{/salida/{id}(id=${vehiculoActual.id})}" method="post">
-                                <button type="submit" class="btn btn-danger btn-lg px-5 rounded-pill shadow-sm">
+                                <button type="submit" class="btn btn-danger btn-lg px-5 rounded-pill shadow-sm mt-4">
                                     <i class="fas fa-sign-out-alt me-2"></i>Registrar Salida
                                 </button>
                             </form>
@@ -77,64 +110,91 @@
                         <!-- Caso: Sin Vehículo -->
                         <div th:unless="${vehiculoActual != null}" class="py-4 text-muted">
                             <i class="fas fa-car fa-4x mb-3 text-secondary opacity-25"></i>
-                            <h3>No tienes vehículos registrados</h3>
-                            <p>Usa el formulario de registro para ingresar un nuevo vehículo.</p>
+                            <h3>No tienes un vehículo activo en el parqueadero.</h3>
+                            <p>Selecciona uno de tus vehículos registrados para ingresar.</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- SECCIÓN 2: REGISTRO DE VEHÍCULOS (Entrada) -->
-            <div class="col-lg-4">
-                <div class="card card-dashboard h-100">
-                    <div class="card-header-custom" style="background: #495057;">
-                        <h4 class="mb-0"><i class="fas fa-sign-in-alt me-2"></i>Registrar Entrada</h4>
+            <!-- SECCIÓN 2: MIS VEHÍCULOS Y REGISTRO DE ENTRADA -->
+            <div class="col-lg-4 d-flex flex-column">
+                <div class="card card-dashboard flex-grow-1 mb-4">
+                    <div class="card-header-custom" style="background: var(--dark-blue);">
+                        <h4 class="mb-0"><i class="fas fa-car-side me-2"></i>Mis Vehículos</h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div th:if="${userVehiculos.isEmpty()}" class="text-center text-muted py-3">
+                            <i class="fas fa-car-crash fa-3x mb-3 opacity-50"></i>
+                            <p>Aún no tienes vehículos registrados.</p>
+                            <a th:href="@{/user/vehiculos/add}" class="btn btn-success btn-sm rounded-pill"><i class="fas fa-plus me-2"></i>Agregar mi primer vehículo</a>
+                        </div>
+                        <div th:unless="${userVehiculos.isEmpty()}">
+                            <ul class="list-group list-group-flush mb-3">
+                                <li th:each="vehiculo : ${userVehiculos}" class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                    <div>
+                                        <h6 class="mb-0 fw-bold" th:text="${vehiculo.placa}">ABC-123</h6>
+                                        <small class="text-muted" th:text="${vehiculo.marca + ' ' + vehiculo.modelo}"></small>
+                                    </div>
+                                    <div>
+                                        <a th:href="@{/user/vehiculos/edit/{id}(id=${vehiculo.id})}" class="btn btn-sm btn-outline-primary me-2" title="Editar vehículo">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <!-- Botón de eliminar (funcionalidad no implementada aún en el backend para el usuario) -->
+                                        <!-- <form th:action="@{/user/vehiculos/delete/{id}(id=${vehiculo.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Estás seguro de que quieres eliminar este vehículo?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar vehículo">
+                                                <i class="fas fa-trash-alt"></i>
+                                            </button>
+                                        </form> -->
+                                    </div>
+                                </li>
+                            </ul>
+                            <div class="d-grid mt-3">
+                                <a th:href="@{/user/vehiculos/add}" class="btn btn-success btn-sm rounded-pill"><i class="fas fa-plus me-2"></i>Agregar Nuevo Vehículo</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Formulario de Entrada Rápida -->
+                <div class="card card-dashboard flex-grow-1">
+                    <div class="card-header-custom" style="background: var(--primary-blue);">
+                        <h4 class="mb-0"><i class="fas fa-parking me-2"></i>Ingresar al Parqueadero</h4>
                     </div>
                     <div class="card-body p-4">
                         <div th:if="${vehiculoActual != null}" class="alert alert-warning text-center">
                             <small><i class="fas fa-lock me-1"></i>Debes registrar la salida de tu vehículo actual antes de ingresar otro.</small>
                         </div>
+                        <div th:if="${userVehiculos.isEmpty()}" class="alert alert-info text-center">
+                            <small><i class="fas fa-info-circle me-1"></i>Primero debes agregar un vehículo para poder registrar una entrada.</small>
+                        </div>
 
-                        <form th:action="@{/entrada}" method="post" th:if="${vehiculoActual == null}">
+                        <form th:action="@{/entrada-vehiculo}" method="post" th:if="${vehiculoActual == null and !userVehiculos.isEmpty()}">
                             <div class="mb-3">
-                                <label class="form-label fw-bold">Placa del Vehículo</label>
-                                <input type="text" name="placa" class="form-control form-control-lg text-uppercase" placeholder="Ej: AAA-123" required pattern="[a-zA-Z0-9-]+" maxlength="7">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">Marca</label>
-                                <input type="text" name="marca" class="form-control form-control-lg text-capitalize" placeholder="Ej: Mazda" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">Modelo</label>
-                                <input type="text" name="modelo" class="form-control form-control-lg text-capitalize" placeholder="Ej: CX-5" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">Color</label>
-                                <input type="text" name="color" class="form-control form-control-lg text-capitalize" placeholder="Ej: Negro" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">SOAT Vencimiento</label>
-                                <input type="date" name="soatVencimiento" class="form-control form-control-lg" required>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-bold">Tecnomecánica Vencimiento</label>
-                                <input type="date" name="tecnomecanicaVencimiento" class="form-control form-control-lg" required>
+                                <label class="form-label fw-bold">Selecciona tu Vehículo</label>
+                                <select name="vehiculoId" class="form-select form-select-lg" required>
+                                    <option value="" disabled selected>Elige un vehículo...</option>
+                                    <option th:each="vehiculo : ${userVehiculos}" 
+                                            th:value="${vehiculo.id}" 
+                                            th:text="${vehiculo.placa + ' (' + vehiculo.marca + ' ' + vehiculo.modelo + ')'}">
+                                    </option>
+                                </select>
                             </div>
                             <div class="mb-4">
                                 <label class="form-label fw-bold">Bloque / Zona</label>
                                 <select name="bloqueId" class="form-select form-select-lg" required>
                                     <option value="" disabled selected>Selecciona zona...</option>
-                                    <option th:each="bloque : ${bloques}" th:value="${bloque.id}" th:text="${bloque.nombre + ' (' + bloque.disponibles + ' disp.)'}" th:disabled="${bloque.disponibles == 0}"></option>
+                                    <option th:each="bloque : ${bloques}" 
+                                            th:value="${bloque.id}" 
+                                            th:text="${bloque.nombre + ' (' + bloque.disponibles + ' disp.)'}" 
+                                            th:disabled="${bloque.disponibles == 0}">
+                                    </option>
                                 </select>
                             </div>
                             <div class="d-grid">
-                                <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-save me-2"></i>Registrar Ingreso</button>
+                                <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-check-circle me-2"></i>Confirmar Entrada</button>
                             </div>
                         </form>
-                        
-                        <hr class="my-4">
-                        <div class="text-center">
-                            <a href="/historico" class="btn btn-outline-secondary w-100"><i class="fas fa-history me-2"></i>Ver mi Historial</a>
                         </div>
                     </div>
                 </div>

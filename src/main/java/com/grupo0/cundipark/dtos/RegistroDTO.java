@@ -46,9 +46,7 @@ public class RegistroDTO {
     private String vehiculoModelo;
     private String vehiculoColor;
     
-    @NotNull(message = "La fecha de vencimiento del SOAT es obligatoria")
     private LocalDate soatVencimiento;
     
-    @NotNull(message = "La fecha de vencimiento de la tecnomecánica es obligatoria")
     private LocalDate tecnomecanicaVencimiento;
 }

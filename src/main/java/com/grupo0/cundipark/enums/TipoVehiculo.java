@@ -1,11 +1,11 @@
 package com.grupo0.cundipark.enums;
 
 public enum TipoVehiculo {
-    AUTO("Automóvil"),
-    MOTO("Motocicleta"),
+    AUTO("Carro"),
+    MOTO("Moto"),
     CAMION("Camión"),
-    BUS("Autobús"),
-    OTRO("Otro");
+    BICICLETA("Bicicleta"),
+    OTRO("Otro (Maquinaria/etc)");
 
     private final String descripcion;
 

@@ -8,7 +8,7 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Modern UI Theme -->
-    <link rel="stylesheet" th:href="@{/css/modern-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/modern-ui.css?v=1.1}">
     <!-- Estilos Globales -->
     <style>
         :root {
@@ -26,7 +26,7 @@
     <nav th:fragment="navbar(user)" class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 shadow sticky-top">
         <div class="container">
             <a class="navbar-brand" href="/home">
-                <img th:src="@{/images/LOGO CUNDIPARK.png}" alt="Logo CundiPark" class="navbar-logo" 
+                <img th:src="@{/images/logo-cundipark.png}" alt="Logo CundiPark" class="navbar-logo" 
                      onerror="this.nextElementSibling.style.display='inline'; this.style.display='none';">
                 <i class="fas fa-parking me-2 text-warning" style="display:none;"></i>
                 <span class="fw-bold">CundiPark</span>

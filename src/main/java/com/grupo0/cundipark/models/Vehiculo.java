@@ -4,6 +4,8 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -13,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+import com.grupo0.cundipark.enums.TipoVehiculo;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -36,11 +39,14 @@ public class Vehiculo extends BaseModel {
 
     private String color;
 
-    @NotNull(message = "La fecha de vencimiento del SOAT es obligatoria")
+    @Column(nullable = true)
     private LocalDate soatVencimiento;
-
-    @NotNull(message = "La fecha de vencimiento de la tecnomecánica es obligatoria")
+    @Column(nullable = true)
     private LocalDate tecnomecanicaVencimiento;
+
+    @NotNull(message = "El tipo de vehículo es obligatorio")
+    @Enumerated(EnumType.STRING)
+    private TipoVehiculo tipo;
 
     // Relación con el usuario propietario
     @ManyToOne(fetch = FetchType.LAZY)
@@ -50,13 +56,4 @@ public class Vehiculo extends BaseModel {
     // Relación con los registros de parqueo
     @OneToMany(mappedBy = "vehiculo", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Registro> registros;
-
-    // Métodos de conveniencia para verificar vigencia
-    public Boolean isSoatVigente() {
-        return soatVencimiento != null && !soatVencimiento.isBefore(LocalDate.now());
-    }
-
-    public Boolean isTecnomecanicaVigente() {
-        return tecnomecanicaVencimiento != null && !tecnomecanicaVencimiento.isBefore(LocalDate.now());
-    }
 }

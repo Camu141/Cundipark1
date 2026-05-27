@@ -82,56 +82,34 @@ public class RegistroService {
         return registroRepository.findByActivo(true);
     }
 
+    // Eliminamos procesarEntradaCompleta ya que la gestión del vehículo se hará por separado.
+    // Ahora, la entrada se registra para un vehículo ya existente.
+
     /**
-     * Orquesta el proceso completo de entrada: gestiona el vehículo y valida los requisitos.
-     * Esto centraliza la lógica que antes estaba repetida en los controladores.
+     * Registra la entrada de un vehículo ya existente en el parqueadero.
+     * Asume que el vehículo ya ha sido creado y sus datos (incluyendo SOAT/Tecno) están actualizados.
+     *
+     * @param vehiculoId ID del vehículo que ingresa.
+     * @param userId ID del usuario propietario del vehículo.
+     * @param bloqueId ID del bloque donde se estacionará el vehículo.
+     * @return El registro de entrada creado.
+     * @throws ResourceNotFoundException si el usuario, vehículo o bloque no existen.
+     * @throws IllegalStateException si no hay cupos disponibles o el vehículo ya está dentro.
      */
-    public Registro procesarEntradaCompleta(String placa, String marca, String modelo, String color, 
-                                          LocalDate soat, LocalDate tecno, Long userId, Long bloqueId) {
+    public Registro registrarEntradaVehiculoExistente(Long vehiculoId, Long userId, Long bloqueId) {
         User user = userService.getUserById(userId);
         if (user == null) throw new ResourceNotFoundException("Usuario", userId);
 
-        // La placa ya fue validada y formateada en el controlador (ABC-123)
-        // Solo hacer una validación rápida
-        if (placa == null || placa.trim().isEmpty()) {
-            throw new IllegalArgumentException("La placa no puede estar vacía.");
-        }
-        
-        // ASIGNAR BLOQUE POR DEFECTO SI NO VIENE
-        if (bloqueId == null) {
-            List<Bloque> activos = bloqueService.getBloquesActivos();
-            if (activos.isEmpty()) {
-                throw new IllegalStateException("No hay bloques disponibles en el sistema.");
-            }
-            bloqueId = activos.get(0).getId();
-            System.out.println("[DEBUG] BloqueId nulo, asignando por defecto: " + bloqueId);
-        }
-
-        // Usamos el formateador oficial (AAA-123)
-        String placaFormateada = ValidadorPlaca.formatear(placa);
+        Vehiculo vehiculo = vehiculoService.getVehiculoById(vehiculoId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Vehiculo", vehiculoId));
 
         Bloque bloque = bloqueService.getBloqueById(bloqueId);
         if (bloque == null) throw new ResourceNotFoundException("Bloque", bloqueId);
 
-        // 1. Buscar o Crear Vehículo
-        Vehiculo vehiculo = vehiculoService.findByPlaca(placaFormateada).orElse(null);
-        if (vehiculo == null) {
-            System.out.println("[DEBUG] Creando nuevo vehículo con placa: " + placaFormateada);
-            vehiculo = new Vehiculo();
-            vehiculo.setPlaca(placaFormateada);
-            vehiculo.setUser(user);
-        }
-        
-        // 2. Actualizar datos técnicos (aseguramos que siempre estén al día)
-        vehiculo.setMarca(marca);
-        vehiculo.setModelo(modelo);
-        vehiculo.setColor(color);
-        vehiculo.setSoatVencimiento(soat);
-        vehiculo.setTecnomecanicaVencimiento(tecno);
-        
-        vehiculo = vehiculoService.saveVehiculo(vehiculo);
+        // ASIGNAR BLOQUE POR DEFECTO SI NO VIENE (si se permite en la UI)
+        // Esta lógica podría estar en el controlador o en un método auxiliar si se necesita.
+        // Por ahora, asumimos que bloqueId siempre viene.
 
-        // 3. Delegar al registro de entrada (donde se valida SOAT y Disponibilidad)
         return registrarEntrada(vehiculo, user, bloque);
     }
 
@@ -155,20 +133,6 @@ public class RegistroService {
             throw new IllegalStateException("El vehículo con placa " + vehiculo.getPlaca() + " ya se encuentra dentro del parqueadero.");
         }
 
-        // Validar vigencia de documentos del vehículo
-        LocalDate hoy = LocalDate.now();
-        boolean soatVigente = vehiculo.getSoatVencimiento() != null && !vehiculo.getSoatVencimiento().isBefore(hoy);
-        boolean tecnoVigente = vehiculo.getTecnomecanicaVencimiento() != null && !vehiculo.getTecnomecanicaVencimiento().isBefore(hoy);
-
-        // Log preventivo para depuración rápida en consola
-        if (!soatVigente) System.out.println("[ALERTA] SOAT Vencido o Nulo para: " + vehiculo.getPlaca());
-        if (!tecnoVigente) System.out.println("[ALERTA] Tecnomecánica Vencida o Nula para: " + vehiculo.getPlaca());
-
-        if (!soatVigente || !tecnoVigente) {
-            System.out.println("[ERROR REGISTRO] Documentos vencidos para placa: " + vehiculo.getPlaca());
-            throw new IllegalStateException("No se permite el ingreso: El SOAT y la Revisión Tecnomecánica del vehículo deben estar vigentes.");
-        }
-
         Registro registro = new Registro();
         registro.setVehiculo(vehiculo);
 
@@ -176,8 +140,6 @@ public class RegistroService {
         registro.setUser(user);
         registro.setBloque(bloqueActualizado);
         registro.setActivo(true);
-        registro.setSoatVigente(soatVigente);
-        registro.setTecnomecanicaVigente(tecnoVigente);
         registro.setFechaEntrada(LocalDateTime.now());
 
         // Capa de Asociación: Notas de auditoría

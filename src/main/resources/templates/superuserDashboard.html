@@ -113,18 +113,19 @@
                                         <div class="small text-primary"><i class="fas fa-phone-alt me-1"></i><span th:text="${usuario.telefono}"></span></div>
                                     </td>
                                     <td>
-                                        <span class="badge bg-light text-dark border" th:text="${usuario.tipoVinculacion}">Estudiante</span>
-                                        <div class="small text-muted" th:text="${usuario.programa}">Ingeniería</div>
+                                        <span class="badge bg-light text-dark border" th:text="${usuario.tipoVinculacion ?: 'Visitante'}">Estudiante</span>
+                                        <div class="small text-muted" th:text="${usuario.programa ?: 'N/A'}">Ingeniería</div>
                                     </td>
-                                    <td><span class="badge" th:classappend="${usuario.rol.name() == 'SUPERADMIN'} ? 'bg-danger' : (${usuario.rol.name() == 'ADMIN'} ? 'bg-warning text-dark' : 'bg-secondary')" th:text="${usuario.rol.name()}"></span></td>
+                                    <td>
+                                        <span class="badge" th:if="${usuario.rol != null}"
+                                              th:classappend="${usuario.rol.name() == 'SUPERADMIN'} ? 'bg-danger' : (${usuario.rol.name() == 'ADMIN'} ? 'bg-warning text-dark' : 'bg-secondary')" 
+                                              th:text="${usuario.rol.name()}">
+                                        </span>
+                                    </td>
                                     <td>
                                         <div class="small">
-                                            <i class="fas fa-file-medical me-1"></i> SOAT: 
-                                            <span th:text="${usuario.soatVencimiento != null ? usuario.soatVencimiento : 'Sin fecha'}" th:class="${usuario.soatVencimiento != null && usuario.soatVencimiento.isBefore(T(java.time.LocalDate).now()) ? 'text-danger fw-bold' : ''}"></span>
-                                        </div>
-                                        <div class="small">
-                                            <i class="fas fa-tools me-1"></i> Tecno: 
-                                            <span th:text="${usuario.tecnoVencimiento != null ? usuario.tecnoVencimiento : 'Sin fecha'}" th:class="${usuario.tecnoVencimiento != null && usuario.tecnoVencimiento.isBefore(T(java.time.LocalDate).now()) ? 'text-danger fw-bold' : ''}"></span>
+                                            <i class="fas fa-car me-1"></i> 
+                                            <span th:text="${usuario.registros != null ? usuario.registros.size() : 0} + ' Registros'"></span>
                                         </div>
                                     </td>
                                     <td><span class="badge" th:classappend="${usuario.activo} ? 'bg-success' : 'bg-secondary'" th:text="${usuario.activo} ? 'Sí' : 'No'"></span></td>

@@ -163,13 +163,7 @@ public class AdminController {
                .append(r.getFechaSalida() != null ? r.getFechaSalida().format(formatter) : "N/A").append(";")
                .append(Boolean.TRUE.equals(r.getActivo()) ? "ACTIVO" : "FINALIZADO").append(";");
             
-            // Obtener la vigencia de los documentos del vehículo asociado
-            if (r.getVehiculo() != null) {
-                csv.append(Boolean.TRUE.equals(r.getVehiculo().isSoatVigente()) ? "SÍ" : "NO").append(";")
-                   .append(Boolean.TRUE.equals(r.getVehiculo().isTecnomecanicaVigente()) ? "SÍ" : "NO");
-            } else {
-                csv.append("N/A;N/A");
-            }
+            
             csv.append("\n");
         }
 

@@ -1,0 +1,48 @@
+:root {
+    --primary-blue: #0d6efd;
+    --dark-blue: #0a58ca;
+    --shadow: rgba(0, 0, 0, 0.1);
+    --bg-light: #f8f9fa;
+}
+
+body {
+    background-color: var(--bg-light);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.card-dashboard {
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px var(--shadow);
+    background: white;
+    overflow: hidden;
+    transition: transform 0.2s ease;
+}
+
+.card-header-custom {
+    background: linear-gradient(45deg, var(--primary-blue), var(--dark-blue));
+    color: white;
+    padding: 20px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.btn-primary {
+    background-color: var(--primary-blue);
+    border: none;
+}
+
+.btn-primary:hover {
+    background-color: var(--dark-blue);
+    transform: translateY(-1px);
+}
+
+.rounded-4 {
+    border-radius: 1rem !important;
+}
+
+.accordion-button:not(.collapsed) {
+    color: var(--primary-blue);
+    background-color: #e7f1ff;
+    box-shadow: inset 0 -1px 0 rgba(0,0,0,.125);
+}

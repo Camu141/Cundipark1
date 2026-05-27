@@ -203,8 +203,18 @@
                         <h5 class="m-0 fw-bold text-white"><i class="fas fa-chart-pie me-2"></i>Ocupación por Bloque</h5>
                     </div>
                     <div class="card-body">
-                        <canvas id="blocksChart" style="max-height: 250px;"></canvas>
-                        <div th:each="bloque : ${bloques}" class="mb-3">
+                        <canvas id="blocksChart" class="mb-3" style="max-height: 220px;"></canvas>
+                        
+                        <div th:each="bloque : ${bloques}" class="mb-2">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="small fw-bold" th:text="${bloque.nombre}">Bloque</span>
+                                <span class="small text-muted" th:text="${(bloque.capacidad - bloque.disponibles) + ' / ' + bloque.capacidad + ' ocupados'}">0/20</span>
+                            </div>
+                            <div class="progress" style="height: 8px; border-radius: 4px;">
+                                <div class="progress-bar" role="progressbar" 
+                                     th:style="'width: ' + ${(bloque.capacidad - bloque.disponibles) * 100.0 / bloque.capacidad} + '%'"
+                                     th:classappend="${(bloque.capacidad - bloque.disponibles) * 100.0 / bloque.capacidad > 90 ? 'bg-danger' : 'bg-primary'}"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -224,14 +234,40 @@
                 labels: bloques.map(b => b.nombre),
                 datasets: [{
                     data: bloques.map(b => b.capacidad - b.disponibles),
-                    backgroundColor: ['#3498db', '#2ecc71', '#f1c40f', '#e74c3c'],
-                    borderWidth: 0
+                    backgroundColor: [
+                        '#0056b3', // Azul oscuro
+                        '#007bff', // Azul primario
+                        '#17a2b8', // Info (Cian)
+                        '#2ecc71', // Success (Verde)
+                        '#ffc107'  // Warning (Amarillo)
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverOffset: 15
                 }]
             },
             options: {
                 responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
                 plugins: {
-                    legend: { position: 'bottom' }
+                    legend: {
+                        display: true,
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true,
+                            font: { size: 12, family: 'Poppins' }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const bloque = bloques[context.dataIndex];
+                                return ` ${context.label}: ${context.raw} ocupados (${bloque.disponibles} libres)`;
+                            }
+                        }
+                    }
                 }
             }
         });

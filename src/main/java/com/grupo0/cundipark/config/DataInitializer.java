@@ -3,9 +3,12 @@ package com.grupo0.cundipark.config;
 import com.grupo0.cundipark.models.Bloque;
 import com.grupo0.cundipark.models.RolUsuario;
 import com.grupo0.cundipark.models.User;
+import com.grupo0.cundipark.enums.TipoVehiculo;
+import com.grupo0.cundipark.models.Vehiculo;
 import com.grupo0.cundipark.services.BloqueService;
 import com.grupo0.cundipark.services.RegistroService;
 import com.grupo0.cundipark.services.UserService;
+import com.grupo0.cundipark.services.VehiculoService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,7 +24,7 @@ import java.util.Arrays;
 public class DataInitializer {
 
     @Bean
-    CommandLineRunner initDatabase(UserService userService, RegistroService registroService, BloqueService bloqueService) {
+    CommandLineRunner initDatabase(UserService userService, RegistroService registroService, BloqueService bloqueService, VehiculoService vehiculoService) {
         return args -> {
             try {
                 System.out.println("🚀 Iniciando Seeding de datos...");
@@ -76,11 +79,16 @@ public class DataInitializer {
                     User savedUser1 = userService.registerUser(user1);
                     System.out.println("✅ Usuario Juan registrado.");
                     
-                    registroService.procesarEntradaCompleta(
-                        "ABC-123", "Toyota", "Corolla", "Gris",
-                        fechaVencimiento, fechaVencimiento,
-                        savedUser1.getId(), bloque.getId()
-                    );
+                    Vehiculo v1 = new Vehiculo();
+                    v1.setPlaca("ABC-123");
+                    v1.setMarca("Toyota");
+                    v1.setModelo("Corolla");
+                    v1.setColor("Gris");
+                    v1.setTipo(TipoVehiculo.AUTO); // Asignar tipo de vehículo
+                    v1.setUser(savedUser1);
+                    vehiculoService.saveVehiculo(v1);
+
+                    registroService.registrarEntradaVehiculoExistente(v1.getId(), savedUser1.getId(), bloque.getId());
                     System.out.println("✅ Vehículo Juan registrado.");
                 }
 
@@ -97,11 +105,16 @@ public class DataInitializer {
                     User savedUser2 = userService.registerUser(user2);
                     System.out.println("✅ Usuario María registrado.");
                     
-                    registroService.procesarEntradaCompleta(
-                        "XYZ-789", "Mazda", "3", "Rojo",
-                        fechaVencimiento, fechaVencimiento,
-                        savedUser2.getId(), bloque.getId()
-                    );
+                    Vehiculo v2 = new Vehiculo();
+                    v2.setPlaca("XYZ-789");
+                    v2.setMarca("Mazda");
+                    v2.setModelo("3");
+                    v2.setColor("Rojo");
+                    v2.setTipo(TipoVehiculo.AUTO); // Asignar tipo de vehículo
+                    v2.setUser(savedUser2);
+                    vehiculoService.saveVehiculo(v2);
+
+                    registroService.registrarEntradaVehiculoExistente(v2.getId(), savedUser2.getId(), bloque.getId());
                     System.out.println("✅ Vehículo María registrado.");
                 }
                 

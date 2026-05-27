@@ -6,8 +6,8 @@ public class ValidadorPlaca {
         if (placa == null || placa.trim().isEmpty()) {
             return false;
         }
-        // Formato colombiano para carro: ABC-123 o ABC123
-        return placa.toUpperCase().matches("^[A-Z]{3}[-]?\\d{3}$");
+        // Formato: 3 letras, opcional guion, y 3 caracteres (soporta ABC-123 y ABC-12D de motos)
+        return placa.toUpperCase().matches("^[A-Z]{3}[-]?\\d{2}[A-Z0-9]$");
     }
 
     public static String formatear(String placa) {
@@ -18,8 +18,8 @@ public class ValidadorPlaca {
         if (limpia.length() != 6) {
             throw new IllegalArgumentException("La placa debe tener exactamente 6 caracteres.");
         }
-        if (!limpia.matches("^[A-Z]{3}[0-9]{3}$")) {
-            throw new IllegalArgumentException("El formato de la placa debe ser 3 letras y 3 números (Ej: ABC-123).");
+        if (!limpia.matches("^[A-Z]{3}\\d{2}[A-Z0-9]$")) {
+            throw new IllegalArgumentException("Formato inválido. Use 3 letras y 3 caracteres (Ej: ABC-123 o ABC-12D).");
         }
         return limpia.substring(0, 3) + "-" + limpia.substring(3);
     }

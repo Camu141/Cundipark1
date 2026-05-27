@@ -12,4 +12,5 @@ import java.util.Optional;
 public interface VehiculoRepository extends JpaRepository<Vehiculo, Long> {
     Optional<Vehiculo> findByPlaca(String placa);
     List<Vehiculo> findByUser(User user);
+    Optional<Vehiculo> findByPlacaAndUser(String placa, User user);
 }

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <div th:replace="~{layout :: header-css}"></div>
+    <title>Agregar Vehículo - CundiPark</title>
+</head>
+<body>
+    <div th:replace="~{layout :: navbar(user=${user})}"></div>
+
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-header bg-primary text-white p-3 rounded-top-4">
+                        <h4 class="mb-0"><i class="fas fa-car-plus me-2"></i>Registrar Nuevo Vehículo</h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <form th:action="@{/user/vehiculos/add}" th:object="${vehiculo}" method="post">
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Placa</label>
+                                <input type="text" th:field="*{placa}" class="form-control form-control-lg text-uppercase" 
+                                       placeholder="Ej: ABC-123" required>
+                                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('placa')}" th:errors="*{placa}"></div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Marca</label>
+                                    <input type="text" th:field="*{marca}" class="form-control" placeholder="Ej: Mazda" required>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Modelo</label>
+                                    <input type="text" th:field="*{modelo}" class="form-control" placeholder="Ej: 2023" required>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Color</label>
+                                <input type="text" th:field="*{color}" class="form-control" placeholder="Ej: Rojo">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold">Tipo de Vehículo</label>
+                                <select th:field="*{tipo}" class="form-select" required>
+                                    <option value="" disabled selected>Selecciona el tipo...</option>                                    <option th:each="tipo : ${T(com.grupo0.cundipark.enums.TipoVehiculo).values()}"
+                                            th:value="${tipo}" th:text="${tipo.getDescripcion()}">
+                                    </option>
+                                </select>
+                                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('tipo')}" th:errors="*{tipo}"></div>
+                            </div>
+
+                            <!-- Documentación Opcional -->
+                            <div class="accordion mb-4" id="docsAccordion">
+                                <div class="accordion-item border-0 bg-light rounded">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDocs">
+                                            <i class="fas fa-file-invoice me-2"></i> Documentación (Opcional)
+                                        </button>
+                                    </h2>
+                                    <div id="collapseDocs" class="accordion-collapse collapse" data-bs-parent="#docsAccordion">
+                                        <div class="accordion-body">
+                                            <div class="mb-3">
+                                                <label class="form-label small">Vencimiento SOAT</label>
+                                                <input type="date" th:field="*{soatVencimiento}" class="form-control form-control-sm">
+                                            </div>
+                                            <div class="mb-0">
+                                                <label class="form-label small">Vencimiento Tecno</label>
+                                                <input type="date" th:field="*{tecnomecanicaVencimiento}" class="form-control form-control-sm">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg rounded-pill shadow-sm">
+                                    <i class="fas fa-save me-2"></i>Guardar Vehículo
+                                </button>
+                                <a th:href="@{/home}" class="btn btn-link text-secondary">Cancelar</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{layout :: footer-scripts}"></div>
+</body>
+</html>

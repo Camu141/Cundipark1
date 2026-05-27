@@ -38,8 +38,11 @@ public class MapperUtil {
             // Opcional: para mostrar en el DTO
             dto.setVehiculoPlaca(registro.getVehiculo().getPlaca());
             dto.setVehiculoMarca(registro.getVehiculo().getMarca());
-            dto.setVehiculoModelo(registro.getVehiculo().getModelo()); // Corregido de getModel() a getModelo()
+            dto.setVehiculoModelo(registro.getVehiculo().getModelo());
             dto.setVehiculoColor(registro.getVehiculo().getColor());
+            
+            // Mapeo opcional: si no están, el DTO simplemente llevará null
+            // Esto es consistente con tu petición de no exigir estos datos.
             dto.setSoatVencimiento(registro.getVehiculo().getSoatVencimiento());
             dto.setTecnomecanicaVencimiento(registro.getVehiculo().getTecnomecanicaVencimiento());
         }

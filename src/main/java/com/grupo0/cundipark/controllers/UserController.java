@@ -97,6 +97,7 @@ public class UserController {
         model.addAttribute("saludo", saludo);
         
         model.addAttribute("vehiculoActual", registroService.findVehiculoActivoPorUsuario(user));
+        model.addAttribute("userVehiculos", vehiculoService.findByUser(user)); // Obtener vehículos del usuario
         // Filtrar solo bloques activos para el formulario
         List<Bloque> bloquesActivos = bloqueService.getBloquesActivos();
         model.addAttribute("bloques", bloquesActivos);
@@ -188,23 +189,17 @@ public class UserController {
         }
     }
 
-    @PostMapping("/entrada")
-    public String registrarEntrada(@RequestParam("placa") String placa,
-                                 @RequestParam("marca") String marca,
-                                 @RequestParam("modelo") String modelo,
-                                 @RequestParam("color") String color,
-                                 @RequestParam("soatVencimiento") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate soatVencimiento,
-                                 @RequestParam("tecnomecanicaVencimiento") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate tecnomecanicaVencimiento,
-                                 @RequestParam(value = "bloqueId", required = false) Long bloqueId, 
-                                 RedirectAttributes redirectAttributes) {
+    @PostMapping("/entrada-vehiculo")
+    public String registrarEntradaVehiculoExistente(@RequestParam("vehiculoId") Long vehiculoId,
+                                                    @RequestParam(value = "bloqueId", required = false) Long bloqueId,
+                                                    RedirectAttributes redirectAttributes) {
         User user = getAuthenticatedUser();
         if (user == null) {
             redirectAttributes.addFlashAttribute("error", "Su sesión ha expirado. Por favor, inicie sesión de nuevo.");
             return "redirect:/login";
         }
 
-        // LOGS DE DEPURACIÓN
-        System.out.println("[DEBUG] Recibiendo registro - Placa: " + placa + ", BloqueID: " + bloqueId);
+        System.out.println("[DEBUG] Recibiendo registro - VehiculoID: " + vehiculoId + ", BloqueID: " + bloqueId);
         System.out.println("[DEBUG] Usuario: " + user.getEmail());
 
         if (registroService.findVehiculoActivoPorUsuario(user) != null) {
@@ -212,20 +207,12 @@ public class UserController {
             return "redirect:/home";
         }
         
-        if (placa == null || placa.trim().isEmpty()) {
-            redirectAttributes.addFlashAttribute("error", "La placa es obligatoria.");
-            return "redirect:/home";
-        }
-
         try {
-            // Normalización básica si el formateador estricto falla
-            String placaProcesada = (placa != null) ? placa.trim().toUpperCase() : "";
-            
-            // Usamos el método unificado del servicio para procesar la entrada
-            registroService.procesarEntradaCompleta(
-                placaProcesada, marca, modelo, color, 
-                soatVencimiento, tecnomecanicaVencimiento, 
-                user.getId(), bloqueId
+            // Usamos el nuevo método del servicio para registrar la entrada de un vehículo existente
+            registroService.registrarEntradaVehiculoExistente(
+                vehiculoId,
+                user.getId(),
+                bloqueId
             );
             redirectAttributes.addFlashAttribute("success", "Entrada registrada exitosamente.");
         } catch (IllegalStateException | IllegalArgumentException | ResourceNotFoundException e) {
@@ -245,6 +232,113 @@ public class UserController {
             redirectAttributes.addFlashAttribute("error", "Error de base de datos: " + errorMessage);
         }
         
+        return "redirect:/home";
+    }
+
+    @GetMapping("/user/vehiculos/add")
+    public String showAddVehiculoForm(Model model) {
+        User user = getAuthenticatedUser();
+        if (user == null) {
+            return "redirect:/login";
+        }
+        model.addAttribute("user", user);
+        model.addAttribute("vehiculo", new Vehiculo());
+        return "addVehiculo"; // Asume que tienes una plantilla Thymeleaf llamada addVehiculo.html
+    }
+
+    @PostMapping("/user/vehiculos/add")
+    public String addVehiculo(@ModelAttribute("vehiculo") Vehiculo vehiculo,
+                              BindingResult result,
+                              RedirectAttributes redirectAttributes) {
+        User user = getAuthenticatedUser();
+        if (user == null) {
+            redirectAttributes.addFlashAttribute("error", "Su sesión ha expirado. Por favor, inicie sesión de nuevo.");
+            return "redirect:/login";
+        }
+
+        // Normalizar y validar placa con manejo de errores para evitar el crash a JSON
+        if (vehiculo.getPlaca() != null && !vehiculo.getPlaca().trim().isEmpty()) {
+            try {
+                String placaFormateada = ValidadorPlaca.formatear(vehiculo.getPlaca());
+                vehiculo.setPlaca(placaFormateada);
+            } catch (IllegalArgumentException e) {
+                result.rejectValue("placa", "error.vehiculo", e.getMessage());
+            }
+        }
+        if (!ValidadorPlaca.esValida(vehiculo.getPlaca())) {
+            result.rejectValue("placa", "error.vehiculo", "El formato de la placa no es válido (Ej: ABC-123).");
+        }
+
+        // Validar si la placa ya existe en el sistema
+        if (vehiculoService.findByPlaca(vehiculo.getPlaca()).isPresent()) {
+            result.rejectValue("placa", "error.vehiculo", "Este vehículo ya está registrado en el sistema.");
+        }
+
+        if (result.hasErrors()) {
+            return "addVehiculo";
+        }
+
+        try {
+            vehiculo.setUser(user);
+            vehiculoService.saveVehiculo(vehiculo);
+            redirectAttributes.addFlashAttribute("success", "Vehículo agregado exitosamente.");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Error al agregar el vehículo: " + e.getMessage());
+        }
+        return "redirect:/home";
+    }
+
+    @GetMapping("/user/vehiculos/edit/{id}")
+    public String showEditVehiculoForm(@PathVariable Long id, Model model, RedirectAttributes redirectAttributes) {
+        User user = getAuthenticatedUser();
+        if (user == null) {
+            return "redirect:/login";
+        }
+        Vehiculo vehiculo = vehiculoService.getVehiculoById(id)
+                                .orElseThrow(() -> new ResourceNotFoundException("Vehiculo", id));
+        
+        if (!vehiculo.getUser().getId().equals(user.getId())) {
+            redirectAttributes.addFlashAttribute("error", "No tienes permiso para editar este vehículo.");
+            return "redirect:/home";
+        }
+
+        model.addAttribute("user", user);
+        model.addAttribute("vehiculo", vehiculo);
+        return "editVehiculo"; // Asume una plantilla Thymeleaf editVehiculo.html
+    }
+
+    @PostMapping("/user/vehiculos/edit")
+    public String editVehiculo(@ModelAttribute("vehiculo") Vehiculo vehiculo,
+                               BindingResult result,
+                               Model model,
+                               RedirectAttributes redirectAttributes) {
+        User user = getAuthenticatedUser();
+        if (user == null) {
+            return "redirect:/login";
+        }
+
+        // Re-validación de placa en edición
+        if (vehiculo.getPlaca() != null && !vehiculo.getPlaca().trim().isEmpty()) {
+            try {
+                String placaFormateada = ValidadorPlaca.formatear(vehiculo.getPlaca());
+                vehiculo.setPlaca(placaFormateada);
+            } catch (IllegalArgumentException e) {
+                result.rejectValue("placa", "error.vehiculo", e.getMessage());
+            }
+        }
+
+        if (result.hasErrors()) {
+            model.addAttribute("user", user);
+            return "editVehiculo";
+        }
+
+        try {
+            vehiculo.setUser(user); // Asegurar que el vehículo sigue asociado al usuario correcto
+            vehiculoService.saveVehiculo(vehiculo);
+            redirectAttributes.addFlashAttribute("success", "Vehículo actualizado exitosamente.");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("error", "Error al actualizar el vehículo: " + e.getMessage());
+        }
         return "redirect:/home";
     }
 

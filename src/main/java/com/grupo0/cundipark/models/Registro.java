@@ -27,7 +27,7 @@ public class Registro extends BaseModel {
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "bloque_id", nullable = false)
+    @JoinColumn(name = "bloque_id", nullable = false, referencedColumnName = "id")
     private Bloque bloque;
     
     @NotNull(message = "La placa es obligatoria")
